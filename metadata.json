@@ -1,0 +1,6 @@
+{
+  "name": "Lensa Pro",
+  "description": "Aplikasi kamera bergaya iPhone dengan tone warna sinematik, deteksi hardware kamera perangkat, dan stabilisasi video berbasis GPU & sensor.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": []
+}

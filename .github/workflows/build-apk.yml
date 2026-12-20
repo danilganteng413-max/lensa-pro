@@ -1,0 +1,69 @@
+name: Build Lensa Pro APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    name: Build Android APK (Debug)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install project dependencies
+        run: npm install
+
+      - name: Install Capacitor Android packages
+        run: npm install --no-save @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
+
+      - name: Build web app (Vite)
+        run: npm run build
+
+      - name: Add and sync Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          node scripts/setup-android-manifest.mjs
+          npx cap sync android
+
+      - name: Configure Android SDK path
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -n "$SDK_DIR" ] && [ ! -f "android/local.properties" ]; then
+            echo "sdk.dir=$SDK_DIR" > android/local.properties
+          fi
+          chmod +x android/gradlew
+
+      - name: Build APK (assembleDebug)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK output
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/LensaPro-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LensaPro-APK
+          path: release-apk/LensaPro-debug.apk
+          retention-days: 30
